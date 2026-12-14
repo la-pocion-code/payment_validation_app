@@ -50,10 +50,25 @@ from django.db.models import Q
 import json
 from decimal import Decimal, InvalidOperation
 import zoneinfo
+from simple_history.models import DeletedObject
 
 
 # Campos que cambian solos en cada guardado: no dicen nada en el historial.
 HISTORY_NOISE_FIELDS = ('modificado', 'updated_at')
+# Campos sin verbose_name en el modelo (ponérselo pediría una migración).
+HISTORY_LABELS = {'linked_credit_note': 'Nota crédito vinculada', 'uploaded_by': 'Subido por'}
+# Con qué estado nació el registro: un saldo a favor se crea ya «Aprobado» y nunca pasa
+# por «Pendiente», así que sin esto su aprobación no aparecería en el historial.
+HISTORY_INITIAL_FIELDS = ('payment_status', 'status')
+
+
+def _history_label(meta, name):
+    if name in HISTORY_LABELS:
+        return HISTORY_LABELS[name]
+    try:
+        return meta.get_field(name).verbose_name
+    except Exception:
+        return name.replace('_', ' ')
 
 
 def _history_value(value):
@@ -61,6 +76,9 @@ def _history_value(value):
         return 'Sí'
     if value is False:
         return 'No'
+    if isinstance(value, DeletedObject):
+        # simple-history también envuelve así la llave vacía (pk=None).
+        return None if value.pk is None else '(eliminado)'
     return value
 
 
@@ -80,15 +98,17 @@ def history_with_deltas(obj):
             previous, excluded_fields=HISTORY_NOISE_FIELDS, foreign_keys_are_objs=True)
         current.cambios = []
         for change in current.delta.changes:
-            try:
-                label = meta.get_field(change.field).verbose_name
-            except Exception:
-                label = change.field.replace('_', ' ')
             current.cambios.append({
-                'label': label,
+                'label': _history_label(meta, change.field),
                 'old': _history_value(change.old),
                 'new': _history_value(change.new),
             })
+    for record in records:
+        if record.history_type == '+':
+            record.inicial = [
+                {'label': _history_label(meta, name), 'value': getattr(record, name)}
+                for name in HISTORY_INITIAL_FIELDS if getattr(record, name, None)
+            ]
     return records
 
 logger = logging.getLogger(__name__)

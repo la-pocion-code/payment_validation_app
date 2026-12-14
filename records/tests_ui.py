@@ -737,6 +737,25 @@ class HistorialDeReciboEnListaTests(ConRecibos):
         self.assertNotIn('Modificado', html)
         self.assertNotIn('Payment_status', html)
 
+    def test_un_recibo_que_nace_aprobado_lo_dice_al_crearse(self):
+        """El saldo a favor se crea ya aprobado: su aprobación es la propia creación."""
+        self.entrar_como('Validador')
+        favor = FinancialRecord.objects.create(
+            fecha=self.hoy, hora='12:00:00', comprobante='SF-FAVOR-X',
+            banco_llegada=self.banco, origen_transaccion=self.origen,
+            valor=Decimal('5000.00'), cliente=self.cliente, payment_status='Aprobado',
+        )
+        favor.linked_credit_note = self.abono
+        favor.save(update_fields=['linked_credit_note'])
+
+        html = self.client.get(reverse('receipt_history_partial', args=[favor.pk])).content.decode()
+        self.assertIn('Estado de pago:</span> <strong>Aprobado</strong>', html)
+        # La llave que antes estaba vacía se pinta como «—», no como un objeto eliminado.
+        self.assertIn('Nota crédito vinculada:', html)
+        self.assertIn('<del>—</del>', html)
+        self.assertNotIn('Deleted', html)
+        self.assertNotIn('pk=None', html)
+
     def test_el_historial_no_consulta_por_cada_cambio(self):
         self.entrar_como('Validador')
 

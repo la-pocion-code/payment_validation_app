@@ -11,6 +11,13 @@ trae .cambios, lo calcula views.history_with_deltas), noun («la transacción»,
             {% if record.history_type == '+' %}creó {{ noun }}{% elif record.history_type == '-' %}eliminó {{ noun }}{% else %}modificó{% endif %}
             <span class="pv-muted">· {{ record.history_date|date:"d/m/Y H:i" }}</span>
         </div>
+        {% if record.history_type == '+' and record.inicial %}
+        <ul class="pv-timeline__changes">
+            {% for item in record.inicial %}
+            <li><span class="pv-muted">{{ item.label|capfirst }}:</span> <strong>{{ item.value }}</strong></li>
+            {% endfor %}
+        </ul>
+        {% endif %}
         {% if record.history_type == '~' and record.cambios %}
         <ul class="pv-timeline__changes">
             {% for change in record.cambios %}
