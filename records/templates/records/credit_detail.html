@@ -124,10 +124,10 @@
                             {% if record.history_type == '+' %}creó el recibo{% elif record.history_type == '-' %}eliminó el recibo{% else %}modificó{% endif %}
                             <span class="pv-muted">· {{ record.history_date|date:"d/m/Y H:i" }}</span>
                         </div>
-                        {% if record.history_type == '~' and record.delta %}
+                        {% if record.history_type == '~' and record.cambios %}
                         <ul class="pv-timeline__changes">
-                            {% for change in record.delta.changes %}
-                            <li><span class="pv-muted">{{ change.field|capfirst }}:</span> <del>{{ change.old|default_if_none:"—" }}</del> → <strong>{{ change.new|default_if_none:"—" }}</strong></li>
+                            {% for change in record.cambios %}
+                            <li><span class="pv-muted">{{ change.label|capfirst }}:</span> <del>{{ change.old|default_if_none:"—" }}</del> → <strong>{{ change.new|default_if_none:"—" }}</strong></li>
                             {% endfor %}
                         </ul>
                         {% endif %}

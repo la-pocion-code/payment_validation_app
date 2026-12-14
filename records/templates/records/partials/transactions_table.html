@@ -100,6 +100,7 @@ también lo que la vista devuelve sola a las peticiones HTMX (filtros y paginaci
                             <table class="pv-subtable">
                                 <thead>
                                     <tr>
+                                        <th style="width: 44px;"><span class="tw:sr-only">Ver historial</span></th>
                                         <th>Origen</th>
                                         <th>Fecha</th>
                                         <th>Hora</th>
@@ -113,6 +114,18 @@ también lo que la vista devuelve sola a las peticiones HTMX (filtros y paginaci
                                     {% for receipt in receipts %}
                                     <tr>
                                         <td>
+                                            <button type="button" class="pv-expand" data-pv-expand aria-expanded="false"
+                                                    aria-controls="receipt-history-{{ receipt.pk }}"
+                                                    hx-get="{% url 'receipt_history_partial' receipt.pk %}"
+                                                    hx-trigger="click once" data-pv-history
+                                                    hx-target="#receipt-history-{{ receipt.pk }}-body"
+                                                    hx-swap="innerHTML"
+                                                    title="Ver historial de cambios"
+                                                    aria-label="Historial de cambios del recibo {{ receipt.comprobante }}">
+                                                {% include 'records/components/icon.html' with name='chevron' %}
+                                            </button>
+                                        </td>
+                                        <td>
                                             {{ receipt.origen_transaccion.name }}
                                             {% with aviso=receipt.effective_date_message %}
                                             {% if aviso %}<div class="pv-cell-sub" style="color: var(--pv-info);">{{ aviso }}</div>{% endif %}
@@ -125,6 +138,14 @@ también lo que la vista devuelve sola a las peticiones HTMX (filtros y paginaci
                                         <td class="pv-num" style="text-align: right;">${{ receipt.valor|intcomma }}</td>
                                         <td>
                                             <span class="pv-badge {% if receipt.payment_status == 'Aprobado' %}pv-badge--ok{% elif receipt.payment_status == 'Rechazado' %}pv-badge--bad{% else %}pv-badge--warn{% endif %}">{{ receipt.get_payment_status_display }}</span>
+                                        </td>
+                                    </tr>
+                                    <tr class="pv-subdetail" id="receipt-history-{{ receipt.pk }}" hidden>
+                                        <td colspan="8">
+                                            <h5>Historial de cambios</h5>
+                                            <div id="receipt-history-{{ receipt.pk }}-body">
+                                                <span class="pv-muted">Cargando historial…</span>
+                                            </div>
                                         </td>
                                     </tr>
                                     {% endfor %}

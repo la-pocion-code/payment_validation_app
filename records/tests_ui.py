@@ -703,6 +703,66 @@ class GuardarSinCambiosTests(ConRecibos):
         self.assertEqual(self.historial(), antes)
 
 
+class HistorialDeReciboEnListaTests(ConRecibos):
+    """En la lista de Transacciones cada recibo despliega su historial, pedido aparte."""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse('receipt_history_partial', args=[self.recibo.pk])
+
+    def test_la_lista_pinta_el_desplegable_de_cada_recibo(self):
+        self.entrar_como('Validador')
+        html = self.client.get(reverse('record_list')).content.decode()
+        self.assertIn(f'hx-get="{self.url}"', html)
+        self.assertIn(f'id="receipt-history-{self.recibo.pk}"', html)
+        # El historial no viaja con la lista: llega al abrir el desplegable.
+        self.assertNotIn('pv-timeline', html)
+
+    def test_muestra_quien_lo_creo_y_quien_lo_aprobo(self):
+        validador = self.entrar_como('Validador')
+        recibo = FinancialRecord.objects.get(pk=self.recibo.pk)
+        recibo.payment_status = 'Aprobado'
+        recibo._history_user = validador
+        recibo.save()
+
+        respuesta = self.client.get(self.url)
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.content.decode()
+        self.assertIn('creó el recibo', html)
+        self.assertIn('Estado de pago:', html)
+        self.assertIn('<del>Pendiente</del>', html)
+        self.assertIn('<strong>Aprobado</strong>', html)
+        self.assertIn(validador.username, html)
+        # La marca de «modificado» cambia sola en cada guardado: no es un cambio que mostrar.
+        self.assertNotIn('Modificado', html)
+        self.assertNotIn('Payment_status', html)
+
+    def test_el_historial_no_consulta_por_cada_cambio(self):
+        self.entrar_como('Validador')
+
+        def consultas(cambios):
+            for numero in range(cambios):
+                recibo = FinancialRecord.objects.get(pk=self.recibo.pk)
+                recibo.note = f'nota {numero} de {cambios}'
+                recibo.save()
+            from django.db import connection
+            from django.test.utils import CaptureQueriesContext
+            with CaptureQueriesContext(connection) as contexto:
+                self.assertEqual(self.client.get(self.url).status_code, 200)
+            return len(contexto)
+
+        self.assertEqual(consultas(2), consultas(8))
+
+    def test_recibo_inexistente_responde_404(self):
+        self.entrar_como('Validador')
+        self.assertEqual(self.client.get(reverse('receipt_history_partial', args=[999999])).status_code, 404)
+
+    def test_sin_rol_no_lo_ve(self):
+        self.entrar_como('')
+        self.assertRedirects(self.client.get(self.url), reverse('request_access'),
+                             fetch_redirect_response=False)
+
+
 class SinRolNoVeNadaTests(ConRecibos):
     """Todo usuario debe tener un rol; sin él solo ve «acceso pendiente» y aparece en Usuarios."""
 

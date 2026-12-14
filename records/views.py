@@ -51,6 +51,46 @@ import json
 from decimal import Decimal, InvalidOperation
 import zoneinfo
 
+
+# Campos que cambian solos en cada guardado: no dicen nada en el historial.
+HISTORY_NOISE_FIELDS = ('modificado', 'updated_at')
+
+
+def _history_value(value):
+    if value is True:
+        return 'Sí'
+    if value is False:
+        return 'No'
+    return value
+
+
+def history_with_deltas(obj):
+    """
+    Historial de `obj` (django-simple-history), del más reciente al más antiguo, con lo que
+    cambió en cada paso: `h.delta` (el de simple-history) y `h.cambios`, la misma lista lista
+    para pintar, con el nombre legible del campo y las llaves foráneas como objetos.
+
+    Cada registro se compara con el siguiente de la lista ya cargada en vez de pedir
+    `prev_record`, que lanza una consulta por fila.
+    """
+    records = list(obj.history.select_related('history_user'))
+    meta = obj._meta
+    for current, previous in zip(records, records[1:]):
+        current.delta = current.diff_against(
+            previous, excluded_fields=HISTORY_NOISE_FIELDS, foreign_keys_are_objs=True)
+        current.cambios = []
+        for change in current.delta.changes:
+            try:
+                label = meta.get_field(change.field).verbose_name
+            except Exception:
+                label = change.field.replace('_', ' ')
+            current.cambios.append({
+                'label': label,
+                'old': _history_value(change.old),
+                'new': _history_value(change.new),
+            })
+    return records
+
 logger = logging.getLogger(__name__)
 
 
@@ -139,10 +179,7 @@ class FinancialRecordDetailView(LoginRequiredMixin, DetailView):
         context['title'] = f'Detalle del Recibo #{self.object.id}'
         
         # Obtenemos el historial de cambios para este recibo
-        history = self.object.history.all()
-        for h in history:
-            if h.prev_record:
-                h.delta = h.diff_against(h.prev_record)
+        history = history_with_deltas(self.object)
         context['history'] = history
         return context
 
@@ -174,10 +211,7 @@ class RecordUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         context['title'] = 'Editar Registro'
         context['vendedores'] = FinancialRecord.objects.values_list('vendedor', flat=True).distinct()
         context['clientes'] = FinancialRecord.objects.values_list('cliente', flat=True).distinct()
-        history = self.object.history.all()
-        for h in history:
-            if h.prev_record:
-                h.delta = h.diff_against(h.prev_record)
+        history = history_with_deltas(self.object)
         context['history'] = history
         return context
 
@@ -419,10 +453,7 @@ class CreditDetailView(LoginRequiredMixin, DetailView): # Añadido decorador de 
             context['note_form'] = NoteUpdateForm(instance=self.object)
         
         # Historial de cambios para el FinancialRecord (abono)
-        history = self.object.history.all()
-        for h in history:
-            if h.prev_record:
-                h.delta = h.diff_against(h.prev_record)
+        history = history_with_deltas(self.object)
         context['history'] = history
         
         # Obtener el cliente usando el método display_client para asegurar que siempre se muestre
@@ -1303,19 +1334,13 @@ class TransactionDetailView(LoginRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         
         # History for the Transaction itself
-        transaction_history = self.object.history.all()
-        for h in transaction_history:
-            if h.prev_record:
-                h.delta = h.diff_against(h.prev_record)
+        transaction_history = history_with_deltas(self.object)
         context['transaction_history'] = transaction_history
 
         # History for each associated FinancialRecord
         receipts_with_history = []
         for receipt in self.object.receipts.all():
-            receipt_history = receipt.history.all()
-            for h in receipt_history:
-                if h.prev_record:
-                    h.delta = h.diff_against(h.prev_record)
+            receipt_history = history_with_deltas(receipt)
             receipts_with_history.append({
                 'receipt': receipt,
                 'history': receipt_history
@@ -1769,12 +1794,20 @@ def access_denied_view(request):
     return render(request, 'records/access_denied.html')
 
 @login_required
+@group_required('Admin', 'Validador', 'Facturador', 'Digitador', 'Contabilidad')
+def receipt_history_partial(request, pk):
+    """Línea de tiempo de un recibo; la pide la lista de Transacciones al desplegarlo."""
+    record = get_object_or_404(FinancialRecord, pk=pk)
+    return render(request, 'records/partials/receipt_history.html', {
+        'record': record,
+        'history': history_with_deltas(record),
+    })
+
+
+@login_required
 def history_record_view(request, pk):
     record = get_object_or_404(FinancialRecord, pk=pk)
-    history = record.history.all()
-    for h in history:
-        if h.prev_record:
-            h.delta = h.diff_against(h.prev_record)
+    history = history_with_deltas(record)
     
     context = {
         'record': record,

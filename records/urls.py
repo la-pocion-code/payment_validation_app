@@ -24,6 +24,7 @@ urlpatterns = [
     path('record/<int:pk>/delete/', views.RecordDeleteView.as_view(), name='record_delete_financial'),
     path('upload_csv/', views.csv_upload_view, name='csv_upload'),
     path('registro/<int:pk>/historial/', views.history_record_view, name='historial_registro'),
+    path('receipts/<int:pk>/historial/', views.receipt_history_partial, name='receipt_history_partial'),
     path('receipts/restore/<int:history_id>/', views.restore_delete_record_view, name='restore_receipt'),
     path('receipts/deleted/', views.deleted_records_view, name='deleted_receipts_list'),
     path('transactions/deleted/', views.deleted_transactions_view, name='deleted_transactions_list'),

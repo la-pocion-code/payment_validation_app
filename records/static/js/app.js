@@ -165,6 +165,32 @@
         }
     });
 
+    // ── Historial de un recibo (lista de Transacciones) ────────────────────
+    // Se pide una sola vez al desplegarlo. Si la red falla, en vez de quedarse en
+    // «Cargando…» ofrece reintentar.
+    document.body.addEventListener('htmx:afterRequest', function (event) {
+        var source = event.detail.elt;
+        if (!source || !source.hasAttribute('data-pv-history') || event.detail.successful) return;
+        var selector = source.getAttribute('hx-target');
+        var target = selector && document.querySelector(selector);
+        if (!target) return;
+        target.textContent = '';
+        var note = document.createElement('span');
+        note.className = 'pv-muted';
+        note.textContent = 'No se pudo cargar el historial. ';
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'pv-btn pv-btn--ghost pv-btn--sm';
+        retry.textContent = 'Reintentar';
+        retry.setAttribute('data-pv-history', '');
+        retry.setAttribute('hx-get', source.getAttribute('hx-get'));
+        retry.setAttribute('hx-target', selector);
+        retry.setAttribute('hx-swap', 'innerHTML');
+        target.appendChild(note);
+        target.appendChild(retry);
+        if (window.htmx) window.htmx.process(target);
+    });
+
     // ── Filtros: resalta los que tienen valor y cuenta los activos ─────────
     function markFilters(root) {
         (root || document).querySelectorAll('[data-pv-filters]').forEach(function (form) {
