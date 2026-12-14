@@ -1,1 +1,11 @@
+{% if milestones %}
+<dl class="pv-milestones">
+    {% for item in milestones %}
+    <div>
+        <dt><span class="pv-badge pv-badge--{{ item.tone }}">{{ item.label }}</span></dt>
+        <dd>{{ item.entry.history_date|date:"d/m/Y H:i" }} <span class="pv-muted">· {{ item.entry.history_user|default:"Sistema" }}</span></dd>
+    </div>
+    {% endfor %}
+</dl>
+{% endif %}
 {% include 'records/components/history_timeline.html' with history=history noun='el recibo' %}

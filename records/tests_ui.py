@@ -756,6 +756,49 @@ class HistorialDeReciboEnListaTests(ConRecibos):
         self.assertNotIn('Deleted', html)
         self.assertNotIn('pk=None', html)
 
+    def hitos(self, recibo):
+        respuesta = self.client.get(reverse('receipt_history_partial', args=[recibo.pk]))
+        return {h['label']: h['entry'] for h in respuesta.context['milestones']}, respuesta.content.decode()
+
+    def test_resume_la_fecha_de_creacion_y_la_de_aprobacion(self):
+        validador = self.entrar_como('Validador')
+        hitos, _ = self.hitos(self.recibo)
+        self.assertEqual(list(hitos), ['Creado'])          # pendiente: aún no hay aprobación
+
+        recibo = FinancialRecord.objects.get(pk=self.recibo.pk)
+        recibo.payment_status = 'Aprobado'
+        recibo._history_user = validador
+        recibo.save()
+        recibo.note = 'una nota posterior no mueve la fecha de aprobación'
+        recibo.save()
+
+        hitos, html = self.hitos(self.recibo)
+        aprobacion = FinancialRecord.history.filter(id=self.recibo.pk, payment_status='Aprobado').order_by('history_id').first()
+        self.assertEqual(hitos['Aprobado'].history_id, aprobacion.history_id)
+        self.assertEqual(hitos['Aprobado'].history_user, validador)
+        self.assertNotEqual(hitos['Creado'].history_id, hitos['Aprobado'].history_id)
+        self.assertIn('pv-milestones', html)
+
+    def test_si_nace_aprobado_la_aprobacion_es_la_creacion(self):
+        self.entrar_como('Validador')
+        favor = FinancialRecord.objects.create(
+            fecha=self.hoy, hora='12:30:00', comprobante='SF-FAVOR-Y',
+            banco_llegada=self.banco, origen_transaccion=self.origen,
+            valor=Decimal('7000.00'), cliente=self.cliente, payment_status='Aprobado',
+        )
+        hitos, _ = self.hitos(favor)
+        self.assertEqual(hitos['Aprobado'].history_id, hitos['Creado'].history_id)
+
+    def test_rechazado_y_estado_cambiado_sin_historial(self):
+        self.entrar_como('Validador')
+        recibo = FinancialRecord.objects.get(pk=self.recibo.pk)
+        recibo.payment_status = 'Rechazado'
+        recibo.save()
+        self.assertIn('Rechazado', self.hitos(self.recibo)[0])
+        # Un update() masivo no deja historial: no se inventa la fecha.
+        FinancialRecord.objects.filter(pk=self.recibo.pk).update(payment_status='Aprobado')
+        self.assertEqual(list(self.hitos(self.recibo)[0]), ['Creado'])
+
     def test_el_historial_no_consulta_por_cada_cambio(self):
         self.entrar_como('Validador')
 

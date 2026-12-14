@@ -1813,14 +1813,46 @@ class UserDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 def access_denied_view(request):
     return render(request, 'records/access_denied.html')
 
+def receipt_milestones(record, history):
+    """
+    Las fechas que se buscan de un vistazo: cuándo se creó el recibo y cuándo quedó en su
+    estado actual (aprobado o rechazado), con quién lo hizo. Sale del historial ya cargado.
+
+    Un recibo puede nacer aprobado (saldo a favor): entonces las dos fechas coinciden. Si el
+    estado se cambió sin dejar historial (un `update()` masivo), la fecha no se inventa.
+    """
+    milestones = []
+    oldest = history[-1] if history else None
+    if oldest is not None and oldest.history_type == '+':
+        milestones.append({'label': 'Creado', 'tone': 'muted', 'entry': oldest})
+
+    status = record.payment_status
+    if status != 'Pendiente' and history and history[0].payment_status == status:
+        entered = None
+        previous = None
+        for entry in reversed(history):
+            if entry.payment_status == status and previous != status:
+                entered = entry
+            previous = entry.payment_status
+        if entered is not None:
+            milestones.append({
+                'label': status,
+                'tone': 'ok' if status == 'Aprobado' else 'bad',
+                'entry': entered,
+            })
+    return milestones
+
+
 @login_required
 @group_required('Admin', 'Validador', 'Facturador', 'Digitador', 'Contabilidad')
 def receipt_history_partial(request, pk):
     """Línea de tiempo de un recibo; la pide la lista de Transacciones al desplegarlo."""
     record = get_object_or_404(FinancialRecord, pk=pk)
+    history = history_with_deltas(record)
     return render(request, 'records/partials/receipt_history.html', {
         'record': record,
-        'history': history_with_deltas(record),
+        'history': history,
+        'milestones': receipt_milestones(record, history),
     })
 
 

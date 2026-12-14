@@ -368,6 +368,12 @@ select.pv-status--lg { height: 36px; padding: 0 32px 0 16px; font-size: 14px; }
 .pv-kpi strong { font-size: 16px; font-variant-numeric: tabular-nums; }
 .pv-note-form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .pv-note-form .pv-field { width: 100%; }
+/* Fechas clave de un recibo (creado, aprobado), sobre su línea de tiempo */
+.pv-milestones { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid var(--pv-line); font-size: 13.5px; }
+.pv-milestones > div { display: flex; align-items: center; gap: 8px; }
+.pv-milestones dt, .pv-milestones dd { margin: 0; font-weight: 400; }
+.pv-milestones dd { color: var(--pv-ink-strong); font-weight: 600; }
+.pv-milestones dd .pv-muted { font-weight: 400; }
 .pv-timeline { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--pv-line); }
 .pv-timeline__item { position: relative; padding: 0 0 16px 6px; }
 .pv-timeline__item:last-child { padding-bottom: 0; }
