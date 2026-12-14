@@ -218,6 +218,15 @@
                 {% endif %}
                 <div class="pv-receipt__tools receipt-delete-wrapper">
                     {% if form.instance.pk %}
+                        <button type="button" class="pv-btn pv-btn--ghost pv-btn--sm pv-receipt__history" data-pv-expand data-pv-history
+                                aria-expanded="false" aria-controls="receipt-history-{{ form.instance.pk }}"
+                                hx-get="{% url 'receipt_history_partial' form.instance.pk %}"
+                                hx-trigger="click once"
+                                hx-target="#receipt-history-{{ form.instance.pk }}-body"
+                                hx-swap="innerHTML"
+                                title="Ver cuándo se creó, aprobó o modificó este recibo">
+                            {% include 'records/components/icon.html' with name='history' %}Historial{% include 'records/components/icon.html' with name='chevron' %}
+                        </button>
                         {% if is_admin %}
                         <div class="unlink-checkbox-wrapper" style="display: none;">
                             <input type="checkbox" name="unlink_credit" value="{{ form.instance.pk }}">
@@ -380,6 +389,14 @@
             </div>
             {% endif %}
             {{ form.id }}
+            {% if form.instance.pk %}
+            <div class="pv-receipt__timeline" id="receipt-history-{{ form.instance.pk }}" hidden>
+                <h6>Historial de cambios</h6>
+                <div id="receipt-history-{{ form.instance.pk }}-body">
+                    <span class="pv-muted">Cargando historial…</span>
+                </div>
+            </div>
+            {% endif %}
         </div>
         {% endfor %}
     </div>

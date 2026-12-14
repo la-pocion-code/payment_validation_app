@@ -753,6 +753,17 @@ class HistorialDeReciboEnListaTests(ConRecibos):
 
         self.assertEqual(consultas(2), consultas(8))
 
+    def test_editar_la_transaccion_tambien_lo_ofrece_por_recibo(self):
+        for grupo in ('Validador', 'Facturador', 'Digitador'):
+            with self.subTest(rol=grupo):
+                self.entrar_como(grupo)
+                html = self.client.get(reverse('transaction_update', args=[self.transaccion.pk])).content.decode()
+                self.assertIn(f'hx-get="{self.url}"', html)
+                self.assertIn(f'id="receipt-history-{self.recibo.pk}-body"', html)
+                # Solo los recibos guardados tienen historial; la plantilla del nuevo, no.
+                self.assertEqual(html.count('data-pv-history'), 1)
+                self.assertEqual(self.client.get(self.url).status_code, 200)
+
     def test_recibo_inexistente_responde_404(self):
         self.entrar_como('Validador')
         self.assertEqual(self.client.get(reverse('receipt_history_partial', args=[999999])).status_code, 404)

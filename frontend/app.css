@@ -399,6 +399,12 @@ dialog.pv-dialog::backdrop { background: rgba(20, 20, 30, .45); }
 .pv-receipt__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .pv-receipt__head h5, .pv-content .pv-receipt__head h5 { margin: 0; font-size: 14px; font-weight: 700; color: var(--pv-accent); }
 .pv-receipt__tools { display: flex; align-items: center; gap: 8px; }
+/* Historial del recibo, desplegable dentro de su tarjeta (editar transacción) */
+.pv-receipt__history svg:last-child { margin: 0 -4px 0 0; transition: transform .15s ease; }
+.pv-receipt__history[aria-expanded="true"] { background: var(--pv-brand-soft); color: var(--pv-brand-dark); }
+.pv-receipt__history[aria-expanded="true"] svg:last-child { transform: rotate(90deg); }
+.pv-receipt__timeline { margin-top: 14px; padding: 14px 16px; background: #faf8fc; border: 1px solid var(--pv-line); border-radius: 10px; }
+.pv-receipt__timeline h6, .pv-content .pv-receipt__timeline h6 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--pv-ink-soft); }
 .pv-content .receipt-form-instance.pv-receipt[data-pay="Aprobado"] { border-left-color: #1f9d63; }
 .pv-content .receipt-form-instance.pv-receipt[data-pay="Rechazado"] { border-left-color: #d0342c; }
 .pv-content .receipt-form-instance.pv-receipt[data-pay="Pendiente"] { border-left-color: #e0a100; }
